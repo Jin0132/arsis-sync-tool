@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 
-import { rewriteMemoToArsisOfficialTone } from "@/app/actions/rewrite";
-import type { AppendGoogleDocTextResponse } from "@/types/google-docs";
+import type {
+  AppendGoogleDocTextResponse,
+  RewriteToMasterGuideResponse,
+} from "@/types/google-docs";
 
 export default function Home() {
   const [text, setText] = useState("");
@@ -28,10 +30,21 @@ export default function Home() {
     setIsRewriting(true);
 
     try {
-      const payload = await rewriteMemoToArsisOfficialTone(text);
+      const response = await fetch("/api/rewrite", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ text }),
+      });
 
-      if (!payload.ok) {
-        throw new Error(payload.error);
+      const payload = (await response.json()) as RewriteToMasterGuideResponse;
+
+      if (!response.ok || !payload.ok) {
+        const message = payload.ok
+          ? "AI整形に失敗しました。"
+          : payload.error;
+        throw new Error(message);
       }
 
       setPreviewText(payload.rewrittenText);
